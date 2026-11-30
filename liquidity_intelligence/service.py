@@ -107,7 +107,7 @@ class LiquidityIntelligenceService:
             None,
         )
 
-    def collateral_report(self, tenant_id: str, asset_id: str) -> CollateralReport:
+    def collateral_snapshot(self, tenant_id: str, asset_id: str) -> CollateralReport:
         asset = self.require_asset(tenant_id, asset_id)
         trust = self.trust_policy.evidence_for(
             tenant_id, asset_id, asset.evidence_references
@@ -115,7 +115,11 @@ class LiquidityIntelligenceService:
         valuation = ContinuousValuation.evaluate(
             asset, trust_confidence=Decimal(str(trust.confidence))
         )
-        report = DynamicCollateral.evaluate(asset, valuation, trust)
+        return DynamicCollateral.evaluate(asset, valuation, trust)
+
+    def record_collateral_report(self, tenant_id: str, asset_id: str) -> CollateralReport:
+        """Explicit mutation for authorized command callers; GET reports stay pure."""
+        report = self.collateral_snapshot(tenant_id, asset_id)
         report_id = deterministic_id(
             "collateral", {"tenant_id": tenant_id, "report": report}
         )
@@ -127,6 +131,10 @@ class LiquidityIntelligenceService:
         if not prior:
             self.store.append(tenant_id, "collateral.calculated", report_id, report)
         return report
+
+    def collateral_report(self, tenant_id: str, asset_id: str) -> CollateralReport:
+        """Legacy explicit calculation command; read routes use collateral_snapshot."""
+        return self.record_collateral_report(tenant_id, asset_id)
 
     def require_asset(self, tenant_id: str, asset_id: str) -> AssetRecord:
         asset = self.assets.get(tenant_id, asset_id)

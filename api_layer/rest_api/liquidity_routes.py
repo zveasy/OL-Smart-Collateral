@@ -100,7 +100,7 @@ def collateral_health(
     service: LiquidityIntelligenceService = Service,
 ):
     try:
-        return service.collateral_report(tenant, asset_id)
+        return service.collateral_snapshot(tenant, asset_id)
     except LookupError as exc:
         raise HTTPException(404, str(exc)) from exc
     except PermissionError as exc:
@@ -114,7 +114,7 @@ def borrowing_capacity(
     service: LiquidityIntelligenceService = Service,
 ):
     try:
-        report = service.collateral_report(tenant, asset_id)
+        report = service.collateral_snapshot(tenant, asset_id)
         return {
             "asset_id": asset_id,
             "borrowing_capacity": report.borrowing_capacity,
