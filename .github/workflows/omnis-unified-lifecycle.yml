@@ -9,7 +9,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   synthetic:
-    if: vars.OMNIS_FREE_CI_APPROVED == 'true'
+    if: vars.OMNIS_FREE_CI_ENABLED == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
