@@ -1,0 +1,28 @@
+{
+  "schema_version": "ol.unified-transaction.1",
+  "case_id": "synthetic-case-utl-001",
+  "borrower_id": "synthetic-borrower-utl-001",
+  "manufacturer_id": "synthetic-manufacturer-utl-001",
+  "operator_id": "synthetic-operator-utl-001",
+  "equipment_asset_id": "synthetic-asset-utl-001",
+  "financing_application_id": "synthetic-application-utl-001",
+  "transaction_id": "synthetic-transaction-utl-001",
+  "lender_id": null,
+  "terms_version": 1,
+  "terms_hash": "4ffd4c6185fa6d6ae116279d82b00451305aa16f578c6f5ad06404512c9656cd",
+  "evidence_version": 1,
+  "consent_version": 1,
+  "correlation_id": "synthetic-correlation-utl-001",
+  "event_sequence": 1,
+  "synthetic": true,
+  "evidence_status": "UNVERIFIED",
+  "source_owner_acceptance": "PROVISIONAL_NOT_ACCEPTED",
+  "terms": {
+    "currency": "USD",
+    "equipment_cost": "1000000.00",
+    "customer_monthly_benefit": "40000.00",
+    "customer_monthly_operating_cost": "5000.00",
+    "bank_rate": "0.07",
+    "months": 60
+  }
+}
