@@ -22,3 +22,14 @@ class LifecycleTests(unittest.TestCase):
     def test_barrier_denial_prevents_source(self):
         def deny(c,f):raise PermissionError('Revoked')
         with TemporaryDirectory() as d,self.assertRaises(PermissionError):run_lifecycle(self.m,d,deny,source_revision='a'*40)
+
+    def test_extra_fields_on_both_sides_rejected(self):
+        extra=dict(self.c,unapproved='claim')
+        with self.assertRaises(ValueError):context(extra,extra)
+    def test_invalid_registered_context_rejected(self):
+        for key,value in [('correlation_id',''),('correlation_id','☃'),('correlation_id','x'*129),('lender_id',True),('event_sequence',True),('evidence_version',0),('consent_version',1.5),('terms_version',9007199254740992),('terms_hash',123),('synthetic',1)]:
+            bad=dict(self.c,**{key:value})
+            with self.subTest(key=key,value=value),self.assertRaises(ValueError):context(bad,bad)
+    def test_unregistered_version_or_correlation_change_rejected(self):
+        for key,value in [('correlation_id','synthetic-other'),('event_sequence',2),('evidence_version',2)]:
+            with self.subTest(key=key),self.assertRaises(PermissionError):context(dict(self.c,**{key:value}),self.c)

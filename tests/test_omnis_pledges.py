@@ -27,3 +27,13 @@ class PledgeTests(unittest.TestCase):
     def test_release_retains_history(self):
         self.reserve();self.s.release('synthetic-pledge',actor='owner');self.reserve(rid='synthetic-next')
         self.assertEqual([r['released'] for r in self.s.history()],[True,False])
+
+    def test_tampered_persisted_receipt_rejected_on_all_paths(self):
+        self.reserve()
+        body=json.loads(self.s.db.execute('SELECT body FROM reservations').fetchone()[0]);body['context']['transaction_id']='synthetic-tampered'
+        self.s.db.execute('UPDATE reservations SET body=?',(json.dumps(body),))
+        for action in (self.s.history,self.reserve,lambda:self.s.release('synthetic-pledge',actor='owner')):
+            with self.assertRaises(ValueError):action()
+    def test_tampered_identity_column_rejected(self):
+        self.reserve();self.s.db.execute("UPDATE reservations SET asset='synthetic-other'")
+        with self.assertRaises(ValueError):self.s.history()
