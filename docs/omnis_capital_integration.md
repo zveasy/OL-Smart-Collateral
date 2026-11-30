@@ -33,3 +33,7 @@ Independent exact-commit security/financial review is pending; these author test
 Roles proposed, all named assignments UNASSIGNED: repository maintainer, producer contract owner, consumer contract owner, equipment/valuation/insurance data owners, security reviewer, financial reviewer, independent acceptance reviewer. Founder development authorization is not bank/legal/financial acceptance.
 
 Reuse existing Jira: OL-171 field/provenance mapping; OL-174 accepted valuation source; OL-181 accepted insurance source; OL-182 telemetry input semantics; OL-194/226 independent review. No stories or statuses changed. Completed OL-174/181/184/188 work is not recreated. Source-owner evidence, deployed identity, durable replay retention, legal title/lien and independent acceptance remain HOLD.
+
+## Independent-review provenance correction
+
+The exporter now requires a latest dated registry valuation point matching the admitted supplemental observation date and current amount, with a synthetic source reference present in registry evidence references. Missing/future/stale/mismatched provenance rejects before emission; the lineage hash includes the valuation observation and source. Summary expiry supplies the explicitly fabricated evidence admission window, not a verified appraisal lifetime. Original source scalar values can no longer be silently relabeled with a fresh summary date.

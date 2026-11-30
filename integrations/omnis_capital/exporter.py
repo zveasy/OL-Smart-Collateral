@@ -32,6 +32,16 @@ class Exporter:
         # Source record is only a fabricated registry snapshot, never an appraisal.
         valuation=str(asset.current_valuation)
         value=amount(valuation,cents=True)
+        # A current scalar alone has no observation provenance. Require the latest
+        # dated point to be the exact observation admitted by the synthetic summary.
+        if not asset.historical_valuations:
+            raise ValueError("Missing dated valuation evidence")
+        point=asset.historical_valuations[-1]
+        if (iso(point.period)!=iso(summary['observed_on']) or iso(point.period)>today
+                or amount(str(point.value),cents=True)!=value
+                or not point.source.startswith('synthetic-')
+                or point.source not in asset.evidence_references):
+            raise ValueError("Valuation observation/provenance mismatch")
         if value<=0 or amount(summary['estimated_resale_value'])>value or amount(summary['recovery_cost'])>value:
             raise ValueError("Invalid recovery valuation")
         # Reject duplicate fabricated serial ownership, not a claim of legal lien perfection.
@@ -39,7 +49,7 @@ class Exporter:
             if other_key!=key and other.get('serial_number')==summary['serial_number']:
                 raise ValueError("Duplicate serial ownership")
         expiry=min(iso(summary['expires_on']),iso(summary['insurance_expires_on'])).isoformat()
-        lineage=digest({'summary':summary,'valuation':valuation,'tenant':tenant,'asset':asset_id})
+        lineage=digest({'summary':summary,'valuation':valuation,'tenant':tenant,'asset':asset_id,'valuation_observed_on':point.period,'valuation_source':point.source})
         payload={'asset_id':asset_id,'currency':'USD','valuation':valuation,
                  'residual_value':summary['estimated_resale_value'],'recovery_cost':summary['recovery_cost'],
                  'useful_life_months':summary['useful_life_months'],'valuation_evidence_ref':'synthetic-'+lineage}

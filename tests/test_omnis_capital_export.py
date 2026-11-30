@@ -21,6 +21,7 @@ def setup_fixture():
     service=LiquidityIntelligenceService(store_path=Path(temp.name)/'events.jsonl')
     summary=json.loads(FIXTURE.read_text())
     service.assets.register('synthetic-operator',AssetRecord(asset_id='synthetic-robot-001',asset_class=AssetClass.EQUIPMENT,ownership_percentage=100,current_valuation='1000000.00',evidence_references=['synthetic-valuation']))
+    service.assets.update_valuation('synthetic-operator','synthetic-robot-001','2026-11-29',Decimal('1000000.00'),source='synthetic-valuation')
     auth=Authority()
     token=auth.issue(Grant('synthetic-reader','synthetic-operator',frozenset({'synthetic-robot-001'}),date(2027,1,1),'synthetic-consent'))
     exporter=Exporter(service.assets,auth,{('synthetic-operator','synthetic-robot-001'):summary})
@@ -71,10 +72,22 @@ class ExportTests(unittest.TestCase):
         with self.assertRaises(ValueError):emit(exp,self.token)
     def test_conflicting_report_replay_rejects_but_new_report_is_allowed(self):
         emit(self.exporter,self.token)
-        self.service.assets.update_valuation('synthetic-operator','synthetic-robot-001','2026-11-29',Decimal('900000.00'))
+        self.service.assets.update_valuation('synthetic-operator','synthetic-robot-001','2026-11-29',Decimal('900000.00'),source='synthetic-valuation')
         with self.assertRaises(ValueError):emit(self.exporter,self.token)
         new=emit(self.exporter,self.token,report_id='synthetic-new-report')
         self.assertEqual(new['valuation']['payload']['valuation'],'900000.00')
+    def test_valuation_date_and_source_cannot_be_relabelled(self):
+        for observed,source in [('2035-01-01','synthetic-valuation'),('2020-01-01','synthetic-valuation'),('2026-11-29','owner'),('2026-11-29','synthetic-unreferenced')]:
+            with self.subTest(observed=observed,source=source):
+                self.service.assets.update_valuation('synthetic-operator','synthetic-robot-001',observed,Decimal('2000000.00'),source=source)
+                with self.assertRaises(ValueError):emit(self.exporter,self.token)
+        self.service.assets.update_valuation('synthetic-operator','synthetic-robot-001','2026-11-29',Decimal('1000000.00'),source='synthetic-valuation')
+        self.assertEqual(emit(self.exporter,self.token)['valuation']['payload']['valuation'],'1000000.00')
+    def test_missing_valuation_observation_rejects(self):
+        asset=self.service.assets.get('synthetic-operator','synthetic-robot-001')
+        from unittest.mock import patch
+        with patch.object(self.service.assets,'get',return_value=asset.model_copy(update={'historical_valuations':[]})):
+            with self.assertRaises(ValueError):emit(self.exporter,self.token)
     def test_source_hash_tamper_rejected(self):
         self.exporter.summaries[('synthetic-operator','synthetic-robot-001')]['operating_hours']=1001
         with self.assertRaises(ValueError):emit(self.exporter,self.token)
