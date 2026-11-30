@@ -1,7 +1,7 @@
 name: Offline unified lifecycle
 on:
   push:
-    branches: [codex/ci-qualification-v1]
+    branches: [codex/ci-qualification-v1, codex/unified-financial-lifecycle-v1]
 permissions:
   contents: read
 concurrency:
